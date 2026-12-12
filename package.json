@@ -1,0 +1,20 @@
+{
+  "name": "nihongozero-v2",
+  "version": "2.0.0",
+  "private": true,
+  "description": "NihongoZero V2 Android offline build",
+  "scripts": {
+    "build:css": "cp node_modules/xlsx/dist/xlsx.full.min.js vendor/xlsx.full.min.js && tailwindcss -c tailwind.config.cjs -i ./css/tailwind-input.css -o ./css/tailwind.css --minify",
+    "build": "npm run build:css && node build-web.cjs",
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "xlsx": "0.18.5"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "tailwindcss": "3.4.17"
+  }
+}

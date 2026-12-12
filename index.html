@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NihongoZero Project — Belajar Bahasa Jepang N5 & N4</title>
+  <!-- Semua aset UI dimuat lokal agar APK bisa berjalan offline -->
+  <link rel="stylesheet" href="css/tailwind.css">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- SheetJS lokal untuk impor dan ekspor Excel -->
+  <script src="vendor/xlsx.full.min.js"></script>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-[#2E5A44]/15 selection:text-[#2E5A44]">
+
+  <!-- iOS Dynamic Island Notification Pill (Pengganti alert()) -->
+  <div id="toast-container" class="fixed top-3 inset-x-0 z-50 flex flex-col items-center gap-2 pointer-events-none px-4"></div>
+
+  <!-- iOS Top Navigation & Clean Japanese Washi Header -->
+  <header class="sticky top-0 z-30 ios-bm-header border-b border-[#E7E2D8] shadow-[0_4px_20px_-8px_rgba(28,25,23,0.08)]">
+    <div class="max-w-2xl mx-auto px-4 pt-2.5 pb-3">
+      <!-- Top Row: Solid White Squircle Logo + Brand Title + Progress Capsule -->
+      <div class="flex items-center justify-between gap-2">
+        <!-- Logo & Brand Title -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- Solid White Squircle (#FFFFFF) with Crisp Stone Border & Pure Black Kanji '零' (Rei / Zero) -->
+          <div class="w-10 h-10 rounded-[12px] bg-[#FFFFFF] text-[#000000] border border-[#D6D0C4] shadow-[0_3px_10px_rgba(28,25,23,0.06)] flex items-center justify-center select-none shrink-0">
+            <span class="font-mincho font-extrabold text-[22px] leading-none text-[#000000]">零</span>
+          </div>
+
+          <!-- Brand Title: NihongoZero Project -->
+          <div class="min-w-0 leading-none">
+            <div class="flex items-center gap-1.5">
+              <span class="font-mincho text-[10px] font-semibold tracking-[0.14em] text-[#78716C] truncate">
+                日本語ゼロ
+              </span>
+              <span class="text-[9px] text-[#D6D0C4]">•</span>
+              <span class="text-[9px] font-bold tracking-wider text-[#2E5A44] uppercase shrink-0">N5—N4</span>
+            </div>
+            <div class="flex items-center gap-1.5 mt-1">
+              <span class="font-mincho text-[15px] sm:text-[16px] font-extrabold tracking-tight text-[#1C1917] truncate">
+                Nihongo<span class="jp-indigo-accent">Zero</span>
+              </span>
+              <span class="px-1.5 py-0.5 rounded-full bg-[#F3EFEA] border border-[#E7E2D8] text-[9px] font-extrabold tracking-[0.08em] text-[#B83B2A] uppercase shrink-0">
+                Project
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clean Japanese Progress Capsule (Persentase saja tanpa titik berkedip) -->
+        <button type="button" onclick="switchTab('flashcard')" class="ios-tap shrink-0 bg-white/95 backdrop-blur-md text-[#1C1917] px-3 py-1.5 rounded-full flex items-center gap-2 shadow-[0_2px_10px_rgba(28,25,23,0.06)] border border-[#E7E2D8]" title="Buka Flashcard">
+          <span id="header-progress-text" class="text-[11px] font-extrabold text-[#2E5A44]">0%</span>
+          <div class="w-9 sm:w-11 h-1.5 bg-[#E7E2D8] rounded-full overflow-hidden">
+            <div id="header-progress-bar" class="h-full bg-gradient-to-r from-[#1E3F2F] via-[#2E5A44] to-[#B83B2A] rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </button>
+      </div>
+
+      <!-- iOS Large Title Header -->
+      <div class="mt-3 flex items-end justify-between gap-2">
+        <div>
+          <h1 id="ios-large-title" class="font-mincho text-[26px] sm:text-[28px] font-extrabold tracking-tight leading-none text-[#1C1917]">Beranda</h1>
+          <p id="ios-subtitle" class="text-[12.5px] text-[#78716C] mt-1">Ringkasan belajar & target JLPT N5–N4</p>
+        </div>
+
+        <!-- Quick Context Action on Header (Visible on Vocab Tab) -->
+        <div id="header-vocab-actions" class="hidden items-center gap-1.5">
+          <button type="button" onclick="openImportExcelModal()" class="ios-tap px-3 py-1.5 rounded-full bg-[#FDF3F2] text-[#B83B2A] border border-[#F5D0CC] text-xs font-bold flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2"/><path d="M8 17h2"/><path d="M14 13h2"/><path d="M14 17h2"/></svg>
+            <span>.xlsx</span>
+          </button>
+          <button type="button" onclick="document.getElementById('json-vocab-file-input').click()" class="ios-tap px-2.5 py-1.5 rounded-full bg-[#EBF2EE] text-[#2E5A44] border border-[#A3BFA9] text-xs font-bold">.json</button>
+          <button type="button" onclick="openAddVocabModal()" class="ios-tap w-8 h-8 rounded-full bg-[#2E5A44] text-white flex items-center justify-center shadow-sm" title="Tambah Kosakata">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area (Optimized Mobile Viewport Width) -->
+  <main class="flex-1 max-w-2xl w-full mx-auto px-4 pt-4 pb-28">
+
+    <!-- ========================================== -->
+    <!-- TAB 0: BERANDA (JAPANESE BENTO EDITORIAL)  -->
+    <!-- ========================================== -->
+    <section id="section-home" class="tab-section space-y-3.5">
+      <!-- 1. Bento Row Atas: Kartu Progres Utama + Pintasan Latihan Cepat -->
+      <div class="grid grid-cols-12 gap-3">
+        <!-- Kartu Penguasaan JLPT (7 Kolom) -->
+        <div class="col-span-7 bg-[#FFFFFF] rounded-[24px] p-4 shadow-2xs border border-[#E7E2D8] flex flex-col justify-between space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-[0.14em] text-[#78716C]">Penguasaan</span>
+              <div class="flex items-baseline gap-1.5 mt-0.5">
+                <span id="home-overall-pct" class="font-mincho text-3xl font-extrabold text-[#1C1917]">0%</span>
+                <span class="text-[11px] font-medium text-[#78716C]">total</span>
+              </div>
+            </div>
+            <span class="w-7 h-7 rounded-[8px] border border-[#B83B2A]/40 bg-[#FDF3F2] text-[#B83B2A] font-mincho font-extrabold text-xs flex items-center justify-center select-none">
+              学
+            </span>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[10.5px]">
+                <span class="font-bold text-[#2E5A44]">JLPT N5</span>
+                <span id="home-n5-pct" class="font-bold text-[#78716C]">0%</span>
+              </div>
+              <div class="w-full h-1.5 bg-[#EBF2EE] rounded-full overflow-hidden">
+                <div id="home-n5-bar" class="h-full bg-[#2E5A44] rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[10.5px]">
+                <span class="font-bold text-[#B83B2A]">JLPT N4</span>
+                <span id="home-n4-pct" class="font-bold text-[#78716C]">0%</span>
+              </div>
+              <div class="w-full h-1.5 bg-[#FDF3F2] rounded-full overflow-hidden">
+                <div id="home-n4-bar" class="h-full bg-[#B83B2A] rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kartu CTA Flashcard Utama (5 Kolom) -->
+        <button type="button" onclick="switchTab('flashcard')" class="col-span-5 ios-tap bg-[#2E5A44] text-white rounded-[24px] p-4 shadow-sm border border-[#234735] flex flex-col justify-between text-left relative overflow-hidden">
+          <span class="font-mincho text-6xl font-extrabold text-white/[0.08] absolute -right-2 -bottom-3 select-none pointer-events-none">練</span>
+          <div class="w-9 h-9 rounded-[12px] bg-white/15 border border-white/20 flex items-center justify-center">
+            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="14" height="16" rx="3"/><path d="M7 3h11a3 3 0 0 1 3 3v13"/></svg>
+          </div>
+          <div class="mt-4">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#C7DFD3]">Mulai Sesi</span>
+            <h3 class="font-mincho text-lg font-extrabold leading-tight mt-0.5">Flashcard</h3>
+            <p id="home-card-unmastered" class="text-[11px] text-[#DCECE4] mt-1 truncate">0 belum hafal</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- 2. Kartu Kutipan Motivasi BABYMETAL + Ilustrasi Chibi Suzuka Nakamoto (Clean Japanese Editorial Card) -->
+      <div class="relative overflow-hidden bg-[#FFFFFF] rounded-[26px] p-5 shadow-2xs border border-[#E7E2D8] space-y-3">
+        <!-- Garis Vertikal Aksara Jepang Dekoratif Halus -->
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#F3EFEA]">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span id="quote-song-badge" class="px-2.5 py-0.5 rounded-full bg-[#FDF3F2] border border-[#F5D0CC] text-[10px] font-extrabold text-[#B83B2A] tracking-wide truncate">
+              🦊 BABYMETAL — Road of Resistance
+            </span>
+            <span id="quote-counter-badge" class="px-2 py-0.5 rounded-full bg-[#F3EFEA] text-[10px] font-bold text-[#78716C] shrink-0">
+              1 / 35
+            </span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="prevMotivationQuote()" class="ios-tap w-7 h-7 rounded-full bg-[#FAF8F5] text-[#1C1917] border border-[#E7E2D8] flex items-center justify-center" title="Kutipan Sebelumnya">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button type="button" onclick="speakMotivationQuote()" class="ios-tap w-7 h-7 rounded-full bg-[#EBF2EE] text-[#2E5A44] border border-[#CFE0D7] flex items-center justify-center" title="Dengar Pelafalan">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            </button>
+            <button type="button" onclick="pickRandomQuote()" class="ios-tap w-7 h-7 rounded-full bg-[#FDF3F2] text-[#B83B2A] border border-[#F5D0CC] flex items-center justify-center" title="Acak Kutipan Lagu">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            </button>
+            <button type="button" onclick="nextMotivationQuote()" class="ios-tap w-7 h-7 rounded-full bg-[#FAF8F5] text-[#1C1917] border border-[#E7E2D8] flex items-center justify-center" title="Kutipan Selanjutnya">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Baris Konten Kutipan + Ilustrasi Chibi Suzuka Nakamoto -->
+        <div class="flex items-end justify-between gap-3">
+          <div class="flex-1 min-w-0 space-y-1.5 pb-0.5">
+            <p id="quote-furigana" class="font-jp text-xs font-bold text-[#2E5A44]">しんじるみちを すすめ</p>
+            <h2 id="quote-jp" class="font-mincho text-xl sm:text-[24px] font-extrabold text-[#1C1917] leading-snug tracking-wide">
+              「信じる道を進め」
+            </h2>
+            <p id="quote-romaji" class="text-xs font-semibold text-[#B83B2A] italic">Shinjiru michi o susume</p>
+            <p id="quote-id" class="text-[13px] font-medium text-[#57534E] leading-relaxed pt-1">
+              “Melangkahlah terus di jalan yang kamu yakini — jangan ragu menembus setiap rintangan.”
+            </p>
+          </div>
+
+          <!-- Ilustrasi Vektor Chibi Suzuka Nakamoto (SU-METAL) dengan Nuansa Washi Clean -->
+          <div class="shrink-0 flex flex-col items-center select-none" title="Chibi Suzuka Nakamoto (SU-METAL)">
+          <img
+  src="nihongozero_chibi.png"
+ class="w-36 h-40 sm:w-40 sm:h-44 object-contain drop-shadow-[0_6px_12px_rgba(28,25,23,0.10)]"
+  alt="Chibi NihongoZero"
+/>
+            <span class="text-[9.5px] font-extrabold tracking-wider uppercase text-[#B83B2A] bg-[#FDF3F2] border border-[#F5D0CC] px-2 py-0.5 rounded-full -mt-1">
+              SU-METAL
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Bento Navigasi Materi (3 Kartu Simetris Bersih) -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <button type="button" onclick="switchTab('vocab')" class="ios-tap bg-[#FFFFFF] rounded-[20px] p-3.5 shadow-2xs border border-[#E7E2D8] flex flex-col justify-between text-left space-y-2.5">
+          <div class="w-9 h-9 rounded-[11px] bg-[#EBF2EE] border border-[#CFE0D7] text-[#2E5A44] flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </div>
+          <div>
+            <h3 class="text-[13px] font-bold text-[#1C1917]">Kosakata</h3>
+            <p id="home-card-total-vocab" class="text-[10.5px] text-[#78716C] truncate mt-0.5">40 kata</p>
+          </div>
+        </button>
+
+        <button type="button" onclick="switchTab('grammar')" class="ios-tap bg-[#FFFFFF] rounded-[20px] p-3.5 shadow-2xs border border-[#E7E2D8] flex flex-col justify-between text-left space-y-2.5">
+          <div class="w-9 h-9 rounded-[11px] bg-[#FDF3F2] border border-[#F5D0CC] text-[#B83B2A] flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </div>
+          <div>
+            <h3 class="text-[13px] font-bold text-[#1C1917]">Grammar</h3>
+            <p class="text-[10.5px] text-[#78716C] truncate mt-0.5">178 pola</p>
+          </div>
+        </button>
+
+        <button type="button" onclick="switchTab('kana')" class="ios-tap bg-[#FFFFFF] rounded-[20px] p-3.5 shadow-2xs border border-[#E7E2D8] flex flex-col justify-between text-left space-y-2.5">
+          <div class="w-9 h-9 rounded-[11px] bg-[#F3EFEA] border border-[#E7E2D8] text-[#1C1917] flex items-center justify-center">
+            <span class="font-mincho text-base font-extrabold leading-none">あ</span>
+          </div>
+          <div>
+            <h3 class="text-[13px] font-bold text-[#1C1917]">Huruf Kana</h3>
+            <p class="text-[10.5px] text-[#78716C] truncate mt-0.5">Hiragana/Kata</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- Pintasan tambah kosakata tetap di Beranda; impor/ekspor terpusat di Studio -->
+      <div class="flex justify-end">
+        <button type="button" onclick="openAddVocabModal()" class="ios-tap py-2.5 px-4 rounded-[14px] bg-[#FAF8F5] hover:bg-[#F3EFEA] text-xs font-bold text-[#1C1917] flex items-center justify-center gap-1.5 transition-colors border border-[#E7E2D8]">
+          <span class="text-[#B83B2A]">＋</span><span>Tambah Kosakata</span>
+        </button>
+      </div>
+
+      <!-- 5. Akses alat pengelolaan bank soal -->
+      <button type="button" onclick="qsOpen()" class="w-full ios-tap rounded-[20px] border border-[#F0C9C3] bg-[#FDF3F2] p-3.5 text-left flex items-center gap-3 shadow-2xs">
+        <span class="w-10 h-10 rounded-[13px] bg-white border border-[#F5D0CC] flex items-center justify-center text-xl">🛠️</span>
+        <span class="flex-1 min-w-0"><b class="block text-sm text-[#9F3023]">Data Studio</b><span class="block text-[11px] text-[#9F625B] mt-0.5">Kelola bank soal serta impor dan ekspor data</span></span>
+        <span class="text-[#B83B2A] text-lg">›</span>
+      </button>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 1: HURUF JEPANG (KANA)                 -->
+    <!-- ========================================== -->
+    <section id="section-kana" class="tab-section hidden space-y-4">
+      <!-- iOS Segmented Control (Hiragana / Katakana) + Quiz Trigger -->
+      <div class="flex items-center gap-2.5">
+        <div class="flex-1 p-1 rounded-[12px] bg-[#E7E2D8]/80 grid grid-cols-2">
+          <button type="button" id="btn-kana-hiragana" onclick="setKanaScript('hiragana')" class="py-1.5 rounded-[9px] text-[13px] font-semibold transition-all bg-white text-[#1C1917] shadow-sm">
+            Hiragana (あ)
+          </button>
+          <button type="button" id="btn-kana-katakana" onclick="setKanaScript('katakana')" class="py-1.5 rounded-[9px] text-[13px] font-semibold transition-all text-ios-gray">
+            Katakana (ア)
+          </button>
+        </div>
+
+        <button type="button" id="btn-toggle-kana-quiz" onclick="toggleKanaQuiz()" class="ios-tap shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[12px] text-[13px] font-bold bg-[#2E5A44] text-white shadow-sm">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
+          <span id="kana-quiz-btn-label">Kuis</span>
+        </button>
+      </div>
+
+      <!-- iOS Widget Mini Quiz Box -->
+      <div id="kana-quiz-panel" class="hidden bg-ios-card rounded-[22px] p-5 shadow-sm border border-[#E7E2D8]">
+        <div class="text-center space-y-3">
+          <div class="flex items-center justify-between text-xs font-bold text-[#2E5A44]">
+            <span class="uppercase tracking-wider">Kuis Kilat Kana</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-[#EBF2EE] border border-[#CFE0D7]">Skor: <span id="kana-quiz-score">0</span></span>
+          </div>
+          <div class="py-2">
+            <div id="kana-quiz-char" class="font-jp text-6xl font-black text-[#1C1917] select-none">あ</div>
+            <p class="text-xs text-ios-gray mt-1.5">Pilih cara baca (Romaji) yang tepat:</p>
+          </div>
+          <div id="kana-quiz-options" class="grid grid-cols-2 gap-2.5"></div>
+          <div id="kana-quiz-feedback" class="h-5 text-xs font-semibold"></div>
+        </div>
+      </div>
+
+      <!-- iOS Pill Filter (Seion / Dakuon / Yoon) -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+        <button type="button" onclick="setKanaGroup('seion')" data-kanagroup="seion" class="kana-group-btn ios-tap px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all bg-[#1C1917] text-white">
+          Dasar (Seion)
+        </button>
+        <button type="button" onclick="setKanaGroup('dakuon')" data-kanagroup="dakuon" class="kana-group-btn ios-tap px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all bg-ios-card text-ios-gray border border-[#E7E2D8]">
+          Tenten & Maru
+        </button>
+        <button type="button" onclick="setKanaGroup('yoon')" data-kanagroup="yoon" class="kana-group-btn ios-tap px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all bg-ios-card text-ios-gray border border-[#E7E2D8]">
+          Kombinasi (Yoon)
+        </button>
+      </div>
+
+      <!-- iOS Grouped Card Kana Grid -->
+      <div id="kana-grid-container" class="bg-ios-card rounded-[22px] p-3.5 sm:p-5 shadow-2xs border border-[#E7E2D8]">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: LIST KOSAKATA (N5 & N4)             -->
+    <!-- ========================================== -->
+    <section id="section-vocab" class="tab-section hidden space-y-3.5">
+      <!-- iOS Spotlight Search Bar -->
+      <div class="relative">
+        <svg class="w-4 h-4 text-ios-gray absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="vocab-search" type="text" oninput="renderVocabList()" placeholder="Cari kanji, kana, romaji, atau arti..." class="w-full pl-9 pr-4 py-2.5 rounded-[12px] bg-white text-[15px] placeholder:text-ios-gray outline-none border border-[#E7E2D8] focus:ring-2 focus:ring-[#2E5A44]/25 focus:border-[#2E5A44] transition-all" />
+      </div>
+
+      <!-- iOS Horizontal Filter Chips -->
+      <div class="grid grid-cols-3 gap-2">
+        <select id="vocab-level-filter" onchange="renderVocabList()" class="px-2.5 py-2 rounded-[12px] bg-ios-card text-xs font-semibold text-[#1C1917] outline-none shadow-2xs border border-[#E7E2D8]">
+          <option value="ALL">Level: Semua</option>
+          <option value="N5">JLPT N5</option>
+          <option value="N4">JLPT N4</option>
+        </select>
+
+        <select id="vocab-cat-filter" onchange="renderVocabList()" class="px-2.5 py-2 rounded-[12px] bg-ios-card text-xs font-semibold text-[#1C1917] outline-none shadow-2xs border border-[#E7E2D8]">
+          <option value="ALL">Jenis: Semua</option>
+          <option value="Kata Benda">Kata Benda</option>
+          <option value="Kata Kerja">Kata Kerja</option>
+          <option value="Kata Sifat">Kata Sifat</option>
+          <option value="Ungkapan">Ungkapan</option>
+        </select>
+
+        <select id="vocab-status-filter" onchange="renderVocabList()" class="px-2.5 py-2 rounded-[12px] bg-ios-card text-xs font-semibold text-[#1C1917] outline-none shadow-2xs border border-[#E7E2D8]">
+          <option value="ALL">Status: Semua</option>
+          <option value="UNMASTERED">Belum Hafal</option>
+          <option value="MASTERED">Sudah Hafal</option>
+        </select>
+      </div>
+
+      <!-- Aksi pengelolaan data dipusatkan di Data Studio -->
+      <div class="flex items-center justify-between px-1">
+        <span id="vocab-count-label" class="text-xs font-medium text-ios-gray">0 kosakata</span>
+        <button type="button" onclick="openAddVocabModal()" class="text-xs font-bold text-[#2E5A44] flex items-center gap-1 ios-tap">
+          <span>＋</span><span>Tambah Baru</span>
+        </button>
+      </div>
+
+      <!-- iOS Inset Grouped Vocab List -->
+      <div id="vocab-list-container" class="space-y-2.5">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: LIST GRAMMAR / TATA BAHASA          -->
+    <!-- ========================================== -->
+    <section id="section-grammar" class="tab-section hidden space-y-3.5">
+      <div class="bg-[#EBF2EE] border border-[#D8E6DC] rounded-[14px] px-3.5 py-3 text-xs text-[#2E5A44]">Materi grammar terstruktur per level. Buka/tutup tiap pola untuk melihat rumus, penjelasan, dan contoh. Jumlah total ditampilkan di bawah.</div>
+      <!-- iOS Search + Segmented Level -->
+      <div class="space-y-2.5">
+        <div class="relative">
+          <svg class="w-4 h-4 text-ios-gray absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="grammar-search" type="text" oninput="renderGrammarList()" placeholder="Cari pola grammar (~tai, ~te imasu, dll)..." class="w-full pl-9 pr-4 py-2.5 rounded-[12px] bg-white text-[15px] placeholder:text-ios-gray outline-none border border-[#E7E2D8] focus:ring-2 focus:ring-[#2E5A44]/25 focus:border-[#2E5A44] transition-all" />
+        </div>
+
+        <div class="p-1 rounded-[12px] bg-[#E7E2D8]/80 grid grid-cols-3">
+          <button type="button" onclick="setGrammarLevel('ALL')" data-glevel="ALL" class="glevel-btn py-1.5 rounded-[9px] text-xs font-semibold transition-all bg-white text-[#1C1917] shadow-sm">Semua</button>
+          <button type="button" onclick="setGrammarLevel('N5')" data-glevel="N5" class="glevel-btn py-1.5 rounded-[9px] text-xs font-semibold transition-all text-ios-gray">JLPT N5</button>
+          <button type="button" onclick="setGrammarLevel('N4')" data-glevel="N4" class="glevel-btn py-1.5 rounded-[9px] text-xs font-semibold transition-all text-ios-gray">JLPT N4</button>
+        </div>
+      </div>
+
+      <div id="grammar-count-summary" class="grid grid-cols-2 gap-2"></div>
+      <div id="grammar-list-container" class="space-y-3">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB KANJI: JLPT N5 & N4 -->
+    <!-- ========================================== -->
+    <section id="section-kanji" class="tab-section hidden space-y-3.5">
+      <div class="bg-[#EBF2EE] border border-[#D8E6DC] rounded-[14px] px-3.5 py-3 text-xs text-[#2E5A44]">Daftar kanji inti untuk belajar JLPT N5 dan N4. Setiap kartu menampilkan arti, bacaan utama Onyomi/Kunyomi, dan contoh kosakata. Ketuk kartu untuk membuka detailnya.</div>
+      <div class="relative">
+        <svg class="w-4 h-4 text-ios-gray absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="kanji-search" type="text" oninput="renderKanjiList()" placeholder="Cari kanji, arti, bacaan, atau contoh..." class="w-full pl-9 pr-4 py-2.5 rounded-[12px] bg-white text-[15px] placeholder:text-ios-gray outline-none border border-[#E7E2D8] focus:ring-2 focus:ring-[#2E5A44]/25 focus:border-[#2E5A44] transition-all" />
+      </div>
+      <div class="grid grid-cols-2 gap-2" id="kanji-count-summary"></div>
+      <div class="p-1 rounded-[12px] bg-[#E7E2D8]/80 grid grid-cols-3">
+        <button type="button" onclick="setKanjiLevel('ALL')" data-klevel="ALL" class="kanji-level-btn py-1.5 rounded-[9px] text-xs font-semibold bg-white text-[#1C1917] shadow-sm">Semua</button>
+        <button type="button" onclick="setKanjiLevel('N5')" data-klevel="N5" class="kanji-level-btn py-1.5 rounded-[9px] text-xs font-semibold text-ios-gray">JLPT N5</button>
+        <button type="button" onclick="setKanjiLevel('N4')" data-klevel="N4" class="kanji-level-btn py-1.5 rounded-[9px] text-xs font-semibold text-ios-gray">JLPT N4</button>
+      </div>
+      <div id="kanji-list-container" class="space-y-3"></div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: FLASHCARD KOSAKATA (iOS CARD STACK) -->
+    <!-- ========================================== -->
+    <section id="section-flashcard" class="tab-section hidden space-y-4">
+
+      <!-- VIEW 1: PILIH GRUP KOSAKATA (MUNCUL PERTAMA SAAT MASUK FLASHCARD) -->
+      <div id="fc-group-picker-view" class="space-y-3.5">
+        <!-- Filter Deck Level (Semua / N5 / N4 / Belum Hafal) -->
+        <div class="bg-ios-card rounded-[18px] p-3 shadow-2xs border border-[#E7E2D8] flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-[#1C1917] pl-1">Filter Deck</span>
+          <select id="fc-deck-select" onchange="renderFlashcardGroupPicker()" class="px-3 py-1.5 rounded-[10px] bg-[#EBF2EE] border border-[#CFE0D7] text-xs font-bold text-[#2E5A44] outline-none">
+            <option value="ALL">Semua (N5 & N4)</option>
+            <option value="N5">Khusus JLPT N5</option>
+            <option value="N4">Khusus JLPT N4</option>
+            <option value="UNMASTERED">Belum Hafal</option>
+          </select>
+        </div>
+
+        <!-- Kisi Kartu Grup (Isi 20 Kosakata per Grup) -->
+        <div id="fc-group-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- VIEW 2: ARENA KARTU FLASH 3D (MUNCUL SETELAH MEMILIH GRUP) -->
+      <div id="fc-arena-view" class="hidden space-y-4">
+        <!-- Top Bar: Tombol Kembali ke Daftar Grup + Toggle Furigana & Romaji -->
+        <div class="bg-ios-card rounded-[18px] p-3 shadow-2xs border border-[#E7E2D8] flex items-center justify-between gap-2">
+          <button type="button" onclick="backToFlashcardGroups()" class="ios-tap px-3 py-1.5 rounded-[10px] bg-[#FAF8F5] hover:bg-[#F3EFEA] border border-[#E7E2D8] text-xs font-bold text-[#1C1917] flex items-center gap-1">
+            <svg class="w-3.5 h-3.5 text-[#2E5A44]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>Ganti Grup</span>
+          </button>
+
+          <div class="flex items-center gap-3 text-xs font-semibold text-[#57534E] pr-1">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="fc-show-furigana" type="checkbox" checked onchange="renderCurrentFlashcard()" class="w-4 h-4 rounded accent-[#2E5A44]">
+              <span>Furigana</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="fc-show-romaji" type="checkbox" checked onchange="renderCurrentFlashcard()" class="w-4 h-4 rounded accent-[#2E5A44]">
+              <span>Romaji</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Flashcard Arena -->
+        <div id="fc-arena" class="space-y-4">
+          <div class="flex items-center justify-between px-1">
+            <div class="flex items-center gap-2">
+              <span id="fc-active-group-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#EBF2EE] text-[#2E5A44] border border-[#CFE0D7]">Grup 1</span>
+              <span id="fc-counter" class="text-xs font-extrabold text-[#1C1917]">0%</span>
+            </div>
+            <span id="fc-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FDF3F2] text-[#B83B2A]">Belum Hafal</span>
+          </div>
+
+          <!-- 3D Flip Card -->
+          <div onclick="flipFlashcard()" class="perspective-1000 w-full h-80 sm:h-96 cursor-pointer select-none">
+            <div id="fc-card-inner" class="relative w-full h-full transition-transform duration-500 transform-style-3d">
+              
+              <!-- FRONT SIDE (Washi Ivory Crisp) -->
+              <div class="absolute inset-0 backface-hidden bg-ios-card rounded-[28px] border border-[#E7E2D8] shadow-lg shadow-stone-900/[0.04] p-6 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span id="fc-front-level" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#EBF2EE] text-[#2E5A44] border border-[#CFE0D7]">N5</span>
+                  <button type="button" onclick="event.stopPropagation(); speakCurrentFlashcard()" class="ios-tap w-10 h-10 rounded-full bg-[#EBF2EE] text-[#2E5A44] flex items-center justify-center" title="Dengarkan Pelafalan">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                  </button>
+                </div>
+
+                <div class="text-center my-auto space-y-1.5">
+                  <p id="fc-front-furigana" class="font-jp text-lg font-bold text-[#2E5A44]">たべる</p>
+                  <h3 id="fc-front-kanji" class="font-mincho text-5xl font-extrabold text-[#1C1917] tracking-tight">食べる</h3>
+                  <p id="fc-front-romaji" class="text-sm font-medium text-ios-gray pt-1">taberu</p>
+                </div>
+
+                <div class="text-center text-[11px] font-medium text-ios-gray flex items-center justify-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                  <span>Ketuk kartu untuk melihat arti</span>
+                </div>
+              </div>
+
+              <!-- BACK SIDE (Deep Sumi Ink & Matcha Forest + Hanko Vermilion Accent) -->
+              <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-[#1C1917] via-[#1E3A2F] to-[#172821] text-white rounded-[28px] border border-[#2E5A44]/50 shadow-lg p-6 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span id="fc-back-category" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[#DCECE4]">Kata Kerja</span>
+                  <button type="button" onclick="event.stopPropagation(); speakCurrentFlashcard()" class="ios-tap w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center" title="Dengarkan Pelafalan">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                  </button>
+                </div>
+
+                <div class="text-center my-auto space-y-2.5">
+                  <p id="fc-back-reading" class="font-jp text-sm text-[#FDE68A] font-semibold">食べる (たべる) • taberu</p>
+                  <h3 id="fc-back-meaning" class="text-3xl font-extrabold text-white leading-tight">Makan</h3>
+                  <div class="pt-3 mt-2 border-t border-white/10 text-left bg-white/[0.06] p-3.5 rounded-[16px]">
+                    <p class="text-[10px] uppercase tracking-wider text-[#FDE68A] font-bold mb-1">Contoh Kalimat</p>
+                    <p id="fc-back-example-jp" class="font-jp text-sm font-medium text-white">朝ごはんを食べます。</p>
+                    <p id="fc-back-example-id" class="text-xs text-white/75 mt-1">Saya makan sarapan.</p>
+                  </div>
+                </div>
+
+                <div class="text-center text-[11px] text-white/60">
+                  Ketuk lagi untuk kembali
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- iOS Navigation Controls -->
+          <div class="flex items-center justify-center gap-2.5">
+            <button type="button" onclick="prevFlashcard()" class="ios-tap flex-1 py-3 px-4 rounded-[14px] bg-ios-card font-semibold text-sm text-[#1C1917] flex items-center justify-center gap-1.5 shadow-2xs border border-[#E7E2D8]">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              <span>Sebelum</span>
+            </button>
+            <button type="button" onclick="shuffleFlashcards()" class="ios-tap w-12 h-11 rounded-[14px] bg-ios-card text-[#2E5A44] flex items-center justify-center shadow-2xs border border-[#E7E2D8]" title="Acak Kartu">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            </button>
+            <button type="button" onclick="nextFlashcard()" class="ios-tap flex-1 py-3 px-4 rounded-[14px] bg-ios-card font-semibold text-sm text-[#1C1917] flex items-center justify-center gap-1.5 shadow-2xs border border-[#E7E2D8]">
+              <span>Lanjut</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+
+          <!-- iOS Action Buttons -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="markFlashcardStatus(false)" class="ios-tap py-3.5 px-4 rounded-[16px] bg-[#FDF3F2] text-[#B83B2A] border border-[#F5D0CC] font-bold text-sm flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              <span>Ulangi Lagi</span>
+            </button>
+            <button type="button" onclick="markFlashcardStatus(true)" class="ios-tap py-3.5 px-4 rounded-[16px] bg-[#2E5A44] text-white font-bold text-sm flex items-center justify-center gap-1.5 shadow-sm">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <span>Sudah Hafal</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Empty Deck State -->
+        <div id="fc-empty-state" class="hidden text-center bg-ios-card rounded-[24px] p-8 border border-[#E7E2D8] space-y-3">
+          <div class="w-14 h-14 rounded-full bg-[#EBF2EE] text-[#2E5A44] flex items-center justify-center mx-auto">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+          </div>
+          <h3 class="text-lg font-bold text-[#1C1917]">Grup Ini Selesai!</h3>
+          <p class="text-xs text-ios-gray">Semua kartu pada grup ini sudah kamu hafalkan. Pilih grup berikutnya!</p>
+          <button type="button" onclick="backToFlashcardGroups()" class="ios-tap px-5 py-2.5 rounded-full bg-[#2E5A44] text-white text-xs font-bold">
+            Kembali ke Daftar Grup
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB: LATIHAN / KUIS KOSAKATA               -->
+    <!-- ========================================== -->
+    <section id="section-latihan" class="tab-section hidden space-y-4">
+      <div class="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-[16px] border border-[#E7E2D8]">
+        <button type="button" id="practice-tab-kotoba" onclick="switchPracticeType('kotoba')" class="rounded-[12px] py-2.5 text-xs font-extrabold bg-[#2E5A44] text-white">Kuis Kotoba</button>
+        <button type="button" id="practice-tab-bunpou" onclick="switchPracticeType('bunpou')" class="rounded-[12px] py-2.5 text-xs font-extrabold text-ios-gray">Kuis Bunpou</button>
+        <button type="button" id="practice-tab-dokkai" onclick="switchPracticeType('dokkai')" class="rounded-[12px] py-2.5 text-xs font-extrabold text-ios-gray">Dokkai</button>
+      </div>
+      <div id="vocab-srs-panel" class="bg-white rounded-[20px] border border-[#E7E2D8] p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2"><div><h3 class="text-sm font-extrabold">Mode latihan Kotoba</h3><p class="text-[10px] text-ios-gray mt-1">Pilih cara mengulang kosakata.</p></div><span class="text-[10px] font-bold text-[#2E5A44]" id="vocab-srs-due-count">0 perlu diulang</span></div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="setVocabQuizMode('normal')" id="vocab-mode-normal" class="rounded-[13px] border border-[#2E5A44] bg-[#EBF2EE] text-[#2E5A44] p-3 text-left"><b class="block text-xs">Normal</b><span class="block text-[10px] mt-1">Kuis biasa</span></button>
+          <button type="button" onclick="setVocabQuizMode('srs')" id="vocab-mode-srs" class="rounded-[13px] border border-[#E7E2D8] p-3 text-left"><b class="block text-xs">SRS Review</b><span class="block text-[10px] mt-1">Jadwal review</span></button>
+          <button type="button" onclick="setVocabQuizMode('hard')" id="vocab-mode-hard" class="rounded-[13px] border border-[#E7E2D8] p-3 text-left"><b class="block text-xs">Kata Sulit</b><span class="block text-[10px] mt-1">Sering salah</span></button>
+        </div>
+        <p id="vocab-srs-mode-note" class="text-[10px] text-ios-gray">Mode Normal: kosakata dipilih secara acak.</p>
+      </div>
+      <div id="vocab-quiz-setup" class="space-y-4">
+        <div class="rounded-[24px] bg-[#2E5A44] text-white p-5 shadow-sm relative overflow-hidden">
+          <div class="absolute -right-3 -top-5 font-jp text-[104px] font-black text-white/10 select-none">問</div>
+          <div class="relative">
+            <span class="text-[10px] font-bold tracking-[0.16em] uppercase text-white/65">NihongoZero · Practice</span>
+            <h2 class="font-mincho text-2xl font-extrabold mt-1">Kuis Kosakata</h2>
+            <p class="text-xs text-white/75 mt-1 max-w-[250px] leading-relaxed">Uji ingatan kosakata Jepangmu. Pilih level dan mode latihan sebelum mulai.</p>
+            <div class="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1.5 text-[10px] font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-[#D9A69B]"></span> JLPT N5 · N4</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-[22px] p-4 border border-[#E7E2D8] shadow-2xs space-y-3">
+          <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">01 · Pilih Level</h3><span class="text-[10px] text-ios-gray">Tingkat kesulitan</span></div>
+          <div class="grid grid-cols-2 gap-2" id="quiz-level-options">
+            <button type="button" onclick="setVocabQuizOption('level','N5')" data-value="N5" class="quiz-choice selected ios-tap rounded-[15px] border p-3 text-left"><span class="block text-lg font-black">N5</span><span class="block text-[10px] opacity-70 mt-0.5">Dasar · Pemula</span></button>
+            <button type="button" onclick="setVocabQuizOption('level','N4')" data-value="N4" class="quiz-choice ios-tap rounded-[15px] border p-3 text-left"><span class="block text-lg font-black">N4</span><span class="block text-[10px] opacity-70 mt-0.5">Menengah · Lanjutan dasar</span></button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-[22px] p-4 border border-[#E7E2D8] shadow-2xs space-y-3">
+          <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">02 · Arah Bahasa</h3><span class="text-[10px] text-ios-gray">Pilih jenis soal</span></div>
+          <div class="space-y-2" id="quiz-direction-options">
+            <button type="button" onclick="setVocabQuizOption('direction','jp-id')" data-value="jp-id" class="quiz-choice selected ios-tap w-full rounded-[15px] border p-3 flex items-center gap-3 text-left"><span class="w-9 h-9 rounded-[11px] bg-[#EBF2EE] text-[#2E5A44] flex items-center justify-center font-jp font-bold">語</span><span class="flex-1"><span class="block text-xs font-bold">Jepang ke Indonesia</span><span class="block text-[10px] text-ios-gray mt-0.5">Lihat kosakata Jepang, pilih artinya</span></span><span class="text-xs">›</span></button>
+            <button type="button" onclick="setVocabQuizOption('direction','jp-kana')" data-value="jp-kana" class="quiz-choice ios-tap w-full rounded-[15px] border p-3 flex items-center gap-3 text-left"><span class="w-9 h-9 rounded-[11px] bg-[#FDF3F2] text-[#B83B2A] flex items-center justify-center font-jp font-bold">あ</span><span class="flex-1"><span class="block text-xs font-bold">Jepang ke Kana</span><span class="block text-[10px] text-ios-gray mt-0.5">Lihat kanji/kosakata, pilih cara bacanya</span></span><span class="text-xs">›</span></button>
+            <button type="button" onclick="setVocabQuizOption('direction','id-jp')" data-value="id-jp" class="quiz-choice ios-tap w-full rounded-[15px] border p-3 flex items-center gap-3 text-left"><span class="w-9 h-9 rounded-[11px] bg-[#F3EFEA] text-[#1C1917] flex items-center justify-center font-bold">あ→</span><span class="flex-1"><span class="block text-xs font-bold">Indonesia ke Jepang</span><span class="block text-[10px] text-ios-gray mt-0.5">Lihat arti Indonesia, pilih kosakata Jepang</span></span><span class="text-xs">›</span></button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-[22px] p-4 border border-[#E7E2D8] shadow-2xs space-y-3">
+          <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">03 · Jumlah Soal</h3><span class="text-[10px] text-ios-gray">Per sesi</span></div>
+          <div class="grid grid-cols-3 gap-2" id="quiz-count-options">
+            <button type="button" onclick="setVocabQuizOption('count',10)" data-value="10" class="quiz-choice selected ios-tap rounded-[15px] border p-3 text-center"><span class="block text-xl font-black">10</span><span class="text-[10px] opacity-70">Soal</span></button>
+            <button type="button" onclick="setVocabQuizOption('count',20)" data-value="20" class="quiz-choice ios-tap rounded-[15px] border p-3 text-center"><span class="block text-xl font-black">20</span><span class="text-[10px] opacity-70">Soal</span></button>
+            <button type="button" onclick="setVocabQuizOption('count',30)" data-value="30" class="quiz-choice ios-tap rounded-[15px] border p-3 text-center"><span class="block text-xl font-black">30</span><span class="text-[10px] opacity-70">Soal</span></button>
+          </div>
+        </div>
+        <button type="button" onclick="startVocabQuiz()" class="ios-tap w-full rounded-[17px] bg-[#2E5A44] text-white py-4 font-extrabold text-sm shadow-sm flex items-center justify-center gap-2">Mulai Kuis <span>→</span></button>
+      </div>
+
+      <div id="vocab-quiz-play" class="hidden space-y-4">
+        <div class="flex items-center justify-between"><button type="button" onclick="exitVocabQuiz()" class="text-xs font-bold text-ios-gray">← Pengaturan</button><span id="vocab-quiz-progress-label" class="text-xs font-bold text-[#2E5A44]">1 / 10</span></div>
+        <div class="h-1.5 rounded-full bg-[#E7E2D8] overflow-hidden"><div id="vocab-quiz-progress" class="h-full bg-[#2E5A44] rounded-full" style="width:0%"></div></div>
+        <div class="flex items-center justify-between rounded-[15px] bg-white border border-[#E7E2D8] px-3.5 py-3">
+          <div><p class="text-xs font-bold">Furigana</p><p class="text-[10px] text-ios-gray mt-0.5">Tampilkan cara baca kanji</p></div>
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#2E5A44]"><input id="vocab-quiz-furigana-toggle" type="checkbox" onchange="toggleVocabQuizFurigana(this.checked)" class="w-4 h-4 rounded accent-[#2E5A44]"><span id="vocab-quiz-furigana-label">Tampilkan</span></label>
+        </div>
+        <div class="bg-white rounded-[24px] border border-[#E7E2D8] p-5 shadow-2xs min-h-[190px] flex flex-col justify-center items-center text-center">
+          <span id="vocab-quiz-direction-label" class="text-[10px] uppercase tracking-[0.14em] font-bold text-ios-gray">Jepang ke Indonesia</span>
+          <div id="vocab-quiz-prompt" class="font-jp text-4xl font-black mt-5 leading-relaxed">学校</div>
+          <div id="vocab-quiz-subprompt" class="font-jp text-sm text-ios-gray mt-2"></div>
+        </div>
+        <div id="vocab-quiz-options" class="grid grid-cols-1 gap-2.5"></div>
+        <div class="flex justify-between items-center text-[10px] text-ios-gray"><span>Pilih satu jawaban yang benar</span><span id="vocab-quiz-answered">0 dijawab</span></div>
+        <p id="vocab-quiz-auto-next" class="text-center text-[10px] text-ios-gray">Pilih jawaban untuk lanjut otomatis</p>
+      </div>
+
+      <div id="vocab-quiz-result" class="hidden space-y-4">
+        <div class="rounded-[24px] bg-[#2E5A44] text-white p-6 text-center space-y-2"><span class="text-[10px] tracking-[0.16em] uppercase text-white/70 font-bold">Sesi selesai</span><h2 class="font-mincho text-2xl font-extrabold">お疲れ様！</h2><div id="vocab-quiz-final-score" class="text-5xl font-black py-2">0/10</div><p id="vocab-quiz-final-caption" class="text-xs text-white/75">Terus berlatih, ya!</p></div>
+        <div class="bg-white rounded-[22px] border border-[#E7E2D8] p-4 space-y-3"><div class="flex justify-between text-xs"><span class="text-ios-gray">Jawaban benar</span><strong id="vocab-quiz-correct">0</strong></div><div class="flex justify-between text-xs"><span class="text-ios-gray">Jawaban salah</span><strong id="vocab-quiz-wrong">0</strong></div><div id="vocab-quiz-review" class="space-y-2 pt-2 border-t border-[#E7E2D8]"></div></div>
+        <button type="button" onclick="resetVocabQuiz()" class="ios-tap w-full rounded-[16px] bg-[#2E5A44] text-white py-4 font-extrabold text-sm">Kembali ke Pengaturan</button>
+      </div>
+
+      <!-- KUIS BUNPOU -->
+      <div id="grammar-quiz-home" class="hidden space-y-4">
+        <div class="rounded-[24px] bg-[#FDF3F2] border border-[#F5D0CC] p-5 relative overflow-hidden">
+          <div class="absolute -right-2 -top-5 font-jp text-[100px] font-black text-[#B83B2A]/10">文</div>
+          <div class="relative"><span class="text-[10px] font-bold tracking-[0.16em] uppercase text-[#B83B2A]">NihongoZero · Bunpou</span>
+          <h2 class="font-mincho text-2xl font-extrabold mt-1">Kuis Grammar</h2>
+          <p class="text-xs text-[#78716C] mt-1 max-w-[270px] leading-relaxed">Latih pemahaman pola tata bahasa dari seluruh daftar Bunpou di aplikasi.</p></div>
+        </div>
+        <div class="bg-white rounded-[22px] p-4 border border-[#E7E2D8] space-y-3">
+          <h3 class="text-sm font-extrabold">Pilih mode latihan</h3>
+          <div class="grid grid-cols-1 gap-2" id="grammar-quiz-mode-options">
+            <button type="button" onclick="setGrammarQuizMode('particle')" data-mode="particle" class="gquiz-mode selected text-left rounded-[15px] border p-3"><span class="block text-xs font-bold">01 · Partikel</span><span class="block text-[10px] text-ios-gray mt-1">Pilih partikel yang paling tepat untuk melengkapi kalimat.</span></button>
+            <button type="button" onclick="setGrammarQuizMode('correct')" data-mode="correct" class="gquiz-mode text-left rounded-[15px] border p-3"><span class="block text-xs font-bold">02 · Koreksi kalimat</span><span class="block text-[10px] text-ios-gray mt-1">Temukan kalimat yang sudah diperbaiki dengan benar.</span></button>
+            <button type="button" onclick="setGrammarQuizMode('combine')" data-mode="combine" class="gquiz-mode text-left rounded-[15px] border p-3"><span class="block text-xs font-bold">03 · Gabungkan kalimat</span><span class="block text-[10px] text-ios-gray mt-1">Susun bagian kalimat menjadi satu kalimat yang alami.</span></button>
+            <button type="button" onclick="setGrammarQuizMode('mixed')" data-mode="mixed" class="gquiz-mode text-left rounded-[15px] border p-3"><span class="block text-xs font-bold">04 · Campuran</span><span class="block text-[10px] text-ios-gray mt-1">Tiga tipe soal diacak dalam satu sesi.</span></button>
+          </div>
+        </div>
+        <div class="bg-white rounded-[22px] p-4 border border-[#E7E2D8] space-y-3">
+          <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">Level JLPT</h3><span class="text-[10px] text-ios-gray" id="grammar-quiz-bank-count">Memuat bank pola...</span></div>
+          <div class="grid grid-cols-2 gap-2" id="grammar-quiz-level-options">
+            <button type="button" onclick="setGrammarQuizOption('level','N5')" data-value="N5" class="gquiz-choice selected rounded-[13px] border p-3 text-left"><b class="block text-lg">N5</b><span class="text-[10px] text-ios-gray">Dasar</span></button>
+            <button type="button" onclick="setGrammarQuizOption('level','N4')" data-value="N4" class="gquiz-choice rounded-[13px] border p-3 text-left"><b class="block text-lg">N4</b><span class="text-[10px] text-ios-gray">Menengah</span></button>
+          </div>
+          <h3 class="text-sm font-extrabold pt-1">Jumlah soal</h3>
+          <div class="grid grid-cols-3 gap-2" id="grammar-quiz-count-options">
+            <button type="button" onclick="setGrammarQuizOption('count',10)" data-value="10" class="gquiz-choice selected rounded-[13px] border p-3 text-center"><b class="text-lg">10</b><span class="block text-[10px] text-ios-gray">Soal</span></button>
+            <button type="button" onclick="setGrammarQuizOption('count',20)" data-value="20" class="gquiz-choice rounded-[13px] border p-3 text-center"><b class="text-lg">20</b><span class="block text-[10px] text-ios-gray">Soal</span></button>
+            <button type="button" onclick="setGrammarQuizOption('count',30)" data-value="30" class="gquiz-choice rounded-[13px] border p-3 text-center"><b class="text-lg">30</b><span class="block text-[10px] text-ios-gray">Soal</span></button>
+          </div>
+        </div>
+        <button type="button" onclick="startGrammarQuiz()" class="w-full rounded-[17px] bg-[#B83B2A] text-white py-4 font-extrabold text-sm">Mulai Kuis Bunpou →</button>
+      </div>
+      <div id="grammar-quiz-play" class="hidden space-y-4">
+        <div class="flex items-center justify-between"><button type="button" onclick="exitGrammarQuiz()" class="text-xs font-bold text-ios-gray">← Pengaturan</button><span id="grammar-quiz-progress-label" class="text-xs font-bold text-[#B83B2A]">1 / 10</span></div>
+        <div class="h-1.5 rounded-full bg-[#E7E2D8] overflow-hidden"><div id="grammar-quiz-progress" class="h-full bg-[#B83B2A]" style="width:0%"></div></div>
+        <div class="bg-white rounded-[22px] border border-[#E7E2D8] p-5 text-center space-y-3"><span id="grammar-quiz-mode-label" class="text-[10px] uppercase tracking-widest font-bold text-ios-gray">Pilih jawaban</span><p id="grammar-quiz-prompt" class="text-base font-bold leading-relaxed"></p><div id="grammar-quiz-extra" class="font-jp text-xl font-bold leading-relaxed"></div></div>
+        <div id="grammar-quiz-options" class="grid grid-cols-1 gap-2.5"></div>
+        <p id="grammar-quiz-feedback" class="text-center text-[10px] text-ios-gray">Pilih satu jawaban. Soal berikutnya akan muncul otomatis.</p>
+      </div>
+      <div id="grammar-quiz-result" class="hidden space-y-4">
+        <div class="rounded-[24px] bg-[#2E5A44] text-white p-6 text-center space-y-2"><span class="text-[10px] tracking-widest uppercase text-white/70 font-bold">Bunpou · Sesi selesai</span><h2 class="font-mincho text-2xl font-extrabold">よくできました！</h2><div id="grammar-quiz-final-score" class="text-5xl font-black py-2">0/10</div><p id="grammar-quiz-final-caption" class="text-xs text-white/75"></p></div>
+        <div class="bg-white rounded-[22px] border border-[#E7E2D8] p-4 space-y-2"><div class="flex justify-between text-xs"><span class="text-ios-gray">Benar</span><b id="grammar-quiz-correct">0</b></div><div class="flex justify-between text-xs"><span class="text-ios-gray">Salah</span><b id="grammar-quiz-wrong">0</b></div><div id="grammar-quiz-review" class="space-y-2 pt-2 border-t border-[#E7E2D8]"></div></div>
+        <button type="button" onclick="resetGrammarQuiz()" class="w-full rounded-[16px] bg-[#2E5A44] text-white py-4 font-extrabold text-sm">Kembali ke Pengaturan</button>
+      </div>
+
+      <!-- DOKKAI READING LIBRARY -->
+      <div id="dokkai-library" class="hidden space-y-3">
+        <div class="rounded-[24px] bg-[#2E5A44] text-white p-5 relative overflow-hidden"><div class="absolute -right-2 -top-5 font-jp text-[100px] font-black text-white/10">読</div><div class="relative"><span class="text-[10px] font-bold tracking-widest uppercase text-white/65">NihongoZero · Reading</span><h2 class="font-mincho text-2xl font-extrabold mt-1">Dokkai Library</h2><p class="text-xs text-white/75 mt-1">Pilih cerita yang ingin kamu baca. Fokus membaca, tanpa kuis.</p></div></div>
+        <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">Koleksi Bacaan</h3><span id="dokkai-count" class="text-[10px] text-ios-gray">0 bacaan</span></div>
+        <div id="dokkai-story-list" class="space-y-2"></div>
+      </div>
+      <div id="dokkai-reader" class="hidden space-y-3">
+        <button type="button" onclick="dokkaiBackToLibrary()" class="text-xs font-bold text-ios-gray">← Kembali ke Library</button>
+        <header class="px-1 pt-3 pb-2 space-y-2"><span id="dokkai-reader-meta" class="text-[10px] font-bold tracking-[.18em] uppercase text-[#8B7355]"></span><h2 id="dokkai-reader-title" class="font-mincho text-3xl leading-snug font-bold text-[#29251F]"></h2><p id="dokkai-reader-description" class="text-sm leading-relaxed text-[#8B8175]"></p></header>
+        <div class="rounded-full bg-[#F3F0E9] px-4 py-3 flex flex-wrap gap-x-5 gap-y-2"><label class="text-xs font-semibold flex items-center gap-2"><input id="dokkai-furigana-toggle" type="checkbox" checked onchange="dokkaiRenderReader()" class="accent-[#2E5A44]"> Furigana</label><label class="text-xs font-semibold flex items-center gap-2"><input id="dokkai-translation-toggle" type="checkbox" onchange="dokkaiRenderReader()" class="accent-[#2E5A44]"> Terjemahan</label></div>
+        <article id="dokkai-reader-content" class="bg-[#FFFEFA] rounded-[22px] px-5 py-7 sm:px-8 sm:py-9 text-[#29251F] shadow-sm"></article>
+      </div>
+    </section>
+
+
+    <!-- QUESTION STUDIO: EXPERIMENTAL -->
+    <section id="section-questionstudio" class="tab-section hidden space-y-4">
+      <div class="flex items-center justify-between"><div><span class="text-[10px] font-bold tracking-widest uppercase text-[#B83B2A]">NihongoZero · Tools</span><h2 class="font-mincho text-2xl font-extrabold">Data Studio</h2><p class="text-xs text-ios-gray mt-1">Pusat pengelolaan data NihongoZero.</p></div><button onclick="switchTab('home')" class="text-xs font-bold text-ios-gray">← Beranda</button></div>
+      <div class="rounded-2xl bg-[#FDF3F2] border border-[#F5D0CC] p-3 text-xs text-[#8F3025]">Semua fitur pengelolaan data dikumpulkan di sini. Data tersimpan di perangkat ini.</div>
+      <div class="rounded-2xl bg-white border border-[#E7E2D8] p-4 space-y-3">
+        <div><span class="text-[10px] font-bold tracking-widest uppercase text-[#2E5A44]">Bagian 01</span><h3 class="font-bold text-sm text-[#2E5A44] mt-1">📚 Data Kotoba</h3><p class="text-[11px] text-ios-gray mt-1">Impor atau ekspor kosakata. Contoh kalimat Jepang dan Indonesia ikut tersimpan.</p></div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="openImportExcelModal()" class="rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] py-3 px-2 text-xs font-bold">Import Excel</button>
+          <button type="button" onclick="exportVocabToExcel()" class="rounded-xl bg-[#EBF2EE] border border-[#D8E6DC] py-3 px-2 text-xs font-bold text-[#2E5A44]">Export Excel</button>
+          <button type="button" onclick="document.getElementById('json-vocab-file-input').click()" class="rounded-xl bg-[#FAF8F5] border border-[#E7E2D8] py-3 px-2 text-xs font-bold">Import JSON</button>
+          <button type="button" onclick="exportVocabToJSON()" class="rounded-xl bg-[#EBF2EE] border border-[#D8E6DC] py-3 px-2 text-xs font-bold text-[#2E5A44]">Export JSON</button>
+        </div>
+      </div>
+      <div class="rounded-2xl border border-[#E7E2D8] bg-[#FAF8F5] p-4 space-y-3">
+      <div><span class="text-[10px] font-bold tracking-widest uppercase text-[#B83B2A]">Bagian 02</span><h3 class="font-bold text-sm text-[#9F3023] mt-1">📝 Bank Soal Bunpou</h3><p class="text-[11px] text-ios-gray mt-1">Tambah, edit, impor, dan ekspor soal latihan.</p></div>
+      <div class="grid grid-cols-2 gap-2"><div class="rounded-xl bg-white border border-[#E7E2D8] p-3"><div class="text-[10px] text-ios-gray">Total soal</div><b id="qs-total" class="text-2xl">0</b></div><div class="rounded-xl bg-white border border-[#E7E2D8] p-3"><div class="text-[10px] text-ios-gray">Level N5 / N4</div><b id="qs-levels" class="text-lg">0 / 0</b></div></div>
+      <div class="flex gap-2"><button onclick="qsNew()" class="flex-1 rounded-xl bg-[#2E5A44] text-white py-3 text-sm font-bold">＋ Tambah Soal</button><button onclick="qsExport()" class="rounded-xl border border-[#E7E2D8] bg-white px-4 py-3 text-sm font-bold">Export JSON</button></div>
+      <label class="block rounded-xl border border-dashed border-[#B8B0A4] bg-white p-3 text-center text-xs font-bold">Import bank soal (JSON)<input type="file" accept=".json,application/json" onchange="qsImport(event)" class="block w-full mt-2 text-xs font-normal"></label>
+      </div>
+      <div class="rounded-2xl border border-[#D8E6DC] bg-[#F4F8F5] p-4 space-y-3">
+        <div class="border-b border-dashed border-[#C8D9CE] pb-3"><span class="text-[10px] font-bold tracking-widest uppercase text-[#2E5A44]">Bagian 03</span><h3 class="font-bold text-sm text-[#2E5A44] mt-1">📖 Library Dokkai</h3><p class="text-[11px] text-ios-gray mt-1">Kelola cerita bacaan. Format furigana: tulis 漢字(かんじ) pada teks Jepang.</p></div>
+        <div class="grid grid-cols-2 gap-2"><div class="rounded-xl bg-white border border-[#E7E2D8] p-3"><div class="text-[10px] text-ios-gray">Total bacaan</div><b id="dokkai-studio-total" class="text-2xl">0</b></div><div class="rounded-xl bg-white border border-[#E7E2D8] p-3"><div class="text-[10px] text-ios-gray">Format</div><b class="text-sm">JSON</b></div></div>
+        <div class="grid grid-cols-2 gap-2"><button onclick="dokkaiNewStory()" class="rounded-xl bg-[#2E5A44] text-white py-3 text-xs font-bold">＋ Tambah Cerita</button><button onclick="dokkaiExport()" class="rounded-xl border border-[#E7E2D8] bg-white py-3 text-xs font-bold">Export JSON</button></div>
+        <label class="block rounded-xl border border-dashed border-[#B8B0A4] bg-white p-3 text-center text-xs font-bold">Import Library Dokkai (JSON)<input type="file" accept=".json,application/json" onchange="dokkaiImport(event)" class="block w-full mt-2 text-xs font-normal"></label>
+        <div id="dokkai-editor" class="hidden rounded-2xl bg-white border border-[#E7E2D8] p-4 space-y-3">
+          <div class="flex justify-between items-center"><b id="dokkai-editor-heading">Tambah cerita</b><button onclick="dokkaiCancelEdit()" class="text-xs text-ios-gray">Tutup</button></div>
+          <label class="block text-xs font-bold">Judul cerita<input id="dokkai-title" class="mt-1 w-full rounded-lg border p-2 font-normal" placeholder="Contoh: 私の休日"></label>
+          <div class="grid grid-cols-2 gap-2"><label class="text-xs font-bold">Level<select id="dokkai-level" class="mt-1 w-full rounded-lg border p-2 bg-white"><option>N5</option><option>N4</option><option>N3</option><option>N2</option><option>N1</option><option>Umum</option></select></label><label class="text-xs font-bold">Genre<input id="dokkai-genre" class="mt-1 w-full rounded-lg border p-2 font-normal" placeholder="Kehidupan sehari-hari"></label></div>
+          <label class="block text-xs font-bold">Deskripsi<textarea id="dokkai-description" rows="2" class="mt-1 w-full rounded-lg border p-2 font-normal"></textarea></label>
+          <label class="block text-xs font-bold">Teks Jepang + furigana<textarea id="dokkai-text" rows="7" class="mt-1 w-full rounded-lg border p-2 font-normal font-jp" placeholder="私(わたし)は毎朝(まいあさ)七時(しちじ)に起(お)きます。
+朝(あさ)ご飯(はん)を食(た)べます。"></textarea><span class="block text-[10px] text-ios-gray font-normal mt-1">Satu paragraf per baris. Furigana ditulis setelah kanji dalam tanda kurung.</span></label>
+          <label class="block text-xs font-bold">Terjemahan Indonesia<textarea id="dokkai-translation" rows="5" class="mt-1 w-full rounded-lg border p-2 font-normal" placeholder="Saya bangun pukul tujuh setiap pagi.
+Saya sarapan."></textarea><span class="block text-[10px] text-ios-gray font-normal mt-1">Urutan paragraf harus sama dengan teks Jepang.</span></label>
+          <button onclick="dokkaiSaveStory()" class="w-full rounded-xl bg-[#2E5A44] text-white py-3 text-sm font-bold">Simpan Cerita</button>
+        </div>
+        <div id="dokkai-studio-list" class="space-y-2"></div>
+      </div>
+
+      <div id="qs-editor" class="hidden rounded-2xl bg-white border border-[#E7E2D8] p-4 space-y-3">
+        <div class="flex items-center justify-between"><b id="qs-editor-title">Tambah soal</b><span id="qs-id" class="text-[10px] text-ios-gray"></span></div>
+        <div class="grid grid-cols-2 gap-2"><label class="text-xs font-bold">Level<select id="qs-level" class="mt-1 w-full rounded-lg border p-2 bg-white"><option>N5</option><option>N4</option></select></label><label class="text-xs font-bold">Mode<select id="qs-mode" class="mt-1 w-full rounded-lg border p-2 bg-white"><option value="particle">Partikel</option><option value="correct">Koreksi Kalimat</option><option value="combine">Gabungkan Kalimat</option></select></label></div>
+        <label class="block text-xs font-bold">Pertanyaan<textarea id="qs-question" rows="3" class="mt-1 w-full rounded-lg border p-2 font-normal" placeholder="Tulis pertanyaan..."></textarea></label>
+        <div class="grid grid-cols-2 gap-2"><label class="text-xs font-bold">Pilihan A<input id="qs-choice-A" class="mt-1 w-full rounded-lg border p-2 font-normal" placeholder="Pilihan A"></label><label class="text-xs font-bold">Pilihan B<input id="qs-choice-B" class="mt-1 w-full rounded-lg border p-2 font-normal" placeholder="Pilihan B"></label><label class="text-xs font-bold">Pilihan C<input id="qs-choice-C" class="mt-1 w-full rounded-lg border p-2 font-normal" placeholder="Pilihan C"></label><label class="text-xs font-bold">Pilihan D<input id="qs-choice-D" class="mt-1 w-full rounded-lg border p-2 font-normal" placeholder="Pilihan D"></label></div>
+        <label class="block text-xs font-bold">Jawaban benar<select id="qs-answer" class="mt-1 w-full rounded-lg border p-2 bg-white"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select></label>
+        <label class="block text-xs font-bold">Pola Bunpou<input id="qs-pattern" class="mt-1 w-full rounded-lg border p-2 font-normal" placeholder="Contoh: ～てから"></label>
+        <label class="block text-xs font-bold">Pembahasan<textarea id="qs-explanation" rows="2" class="mt-1 w-full rounded-lg border p-2 font-normal" placeholder="Penjelasan jawaban..."></textarea></label>
+        <div class="flex gap-2"><button onclick="qsSave()" class="flex-1 rounded-xl bg-[#2E5A44] text-white py-3 font-bold text-sm">Simpan Soal</button><button onclick="qsCancel()" class="rounded-xl bg-[#F3F0EA] px-4 py-3 text-sm font-bold">Batal</button></div>
+      </div>
+      <div class="flex items-center gap-2"><select id="qs-filter" onchange="qsRender()" class="rounded-lg border bg-white p-2 text-xs"><option value="ALL">Semua level</option><option>N5</option><option>N4</option></select><span class="text-xs text-ios-gray">Daftar bank soal</span></div><div id="qs-list" class="space-y-2"></div>
+    </section>
+
+  </main>
+
+  <!-- iOS Frosted Bottom Tab Bar (7 Tab dengan Aksen Matcha Jepang) -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 ios-glass border-t border-[#E7E2D8] px-1.5 pt-1.5 pb-safe">
+    <div class="max-w-2xl mx-auto grid grid-cols-7 gap-0">
+      <button type="button" onclick="switchTab('home')" data-tab="home" class="mobile-nav-btn ios-tap flex flex-col items-center justify-center py-1 text-[10px] font-bold transition-colors text-[#2E5A44]">
+        <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Beranda</span>
+      </button>
+      <button type="button" onclick="switchTab('kana')" data-tab="kana" class="mobile-nav-btn ios-tap flex flex-col items-center justify-center py-1 text-[10px] font-medium transition-colors text-ios-gray">
+        <span class="font-jp text-[18px] leading-none mb-1 font-extrabold">あ</span>
+        <span>Kana</span>
+      </button>
+      <button type="button" onclick="switchTab('vocab')" data-tab="vocab" class="mobile-nav-btn ios-tap flex flex-col items-center justify-center py-1 text-[10px] font-medium transition-colors text-ios-gray">
+        <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>Kosakata</span>
+      </button>
+      <button type="button" onclick="switchTab('grammar')" data-tab="grammar" class="mobile-nav-btn ios-tap flex flex-col items-center justify-center py-1 text-[10px] font-medium transition-colors text-ios-gray">
+        <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>Grammar</span>
+      </button>
+      <button type="button" onclick="switchTab('kanji')" data-tab="kanji" class="mobile-nav-btn ios-tap flex flex-col items-center justify-center py-1 text-[10px] font-medium transition-colors text-ios-gray">
+        <span class="font-jp text-[18px] leading-none mb-1 font-extrabold">漢</span>
+        <span>Kanji</span>
+      </button>
+      <button type="button" onclick="switchTab('latihan')" data-tab="latihan" class="mobile-nav-btn ios-tap flex flex-col items-center justify-center py-1 text-[10px] font-medium transition-colors text-ios-gray">
+        <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Latihan</span>
+      </button>
+      <button type="button" onclick="switchTab('flashcard')" data-tab="flashcard" class="mobile-nav-btn ios-tap flex flex-col items-center justify-center py-1 text-[10px] font-medium transition-colors text-ios-gray">
+        <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="14" height="16" rx="3"/><path d="M7 3h11a3 3 0 0 1 3 3v13"/></svg>
+        <span>Flashcard</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- iOS Bottom Sheet: Tambah Kosakata Pribadi -->
+  <div id="add-vocab-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs">
+    <div class="animate-sheet bg-ios-bg rounded-t-[28px] sm:rounded-[28px] max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="w-10 h-1.5 bg-black/20 rounded-full mx-auto sm:hidden"></div>
+
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="closeAddVocabModal()" class="text-sm font-medium text-[#2E5A44]">Batal</button>
+        <h3 class="text-base font-bold text-[#1C1917]">Kosakata Baru</h3>
+        <button type="submit" form="add-vocab-form" class="text-sm font-bold text-[#2E5A44]">Simpan</button>
+      </div>
+
+      <form id="add-vocab-form" onsubmit="handleAddVocab(event)" class="space-y-3">
+        <div class="bg-ios-card rounded-[16px] divide-y divide-[#E7E2D8] overflow-hidden border border-[#E7E2D8]">
+          <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+            <label class="text-xs font-semibold text-ios-gray w-24 shrink-0">Kanji</label>
+            <input id="new-kanji" type="text" placeholder="Opsional (mis. 猫)" class="w-full text-right bg-transparent text-sm font-jp outline-none" />
+          </div>
+          <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+            <label class="text-xs font-semibold text-ios-gray w-24 shrink-0">Kana *</label>
+            <input id="new-kana" type="text" required placeholder="Wajib (mis. ねこ)" class="w-full text-right bg-transparent text-sm font-jp outline-none" />
+          </div>
+          <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+            <label class="text-xs font-semibold text-ios-gray w-24 shrink-0">Romaji *</label>
+            <input id="new-romaji" type="text" required placeholder="neko" class="w-full text-right bg-transparent text-sm outline-none" />
+          </div>
+          <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+            <label class="text-xs font-semibold text-ios-gray w-24 shrink-0">Arti *</label>
+            <input id="new-meaning" type="text" required placeholder="Kucing" class="w-full text-right bg-transparent text-sm outline-none" />
+          </div>
+        </div>
+
+        <div class="bg-ios-card rounded-[16px] divide-y divide-[#E7E2D8] overflow-hidden border border-[#E7E2D8]">
+          <div class="px-4 py-2.5 flex items-center justify-between">
+            <label class="text-xs font-semibold text-ios-gray">Level JLPT</label>
+            <select id="new-level" class="bg-transparent text-sm font-bold text-[#2E5A44] outline-none">
+              <option value="N5">JLPT N5</option>
+              <option value="N4">JLPT N4</option>
+            </select>
+          </div>
+          <div class="px-4 py-2.5 flex items-center justify-between">
+            <label class="text-xs font-semibold text-ios-gray">Jenis Kata</label>
+            <select id="new-category" class="bg-transparent text-sm font-bold text-[#2E5A44] outline-none">
+              <option value="Kata Benda">Kata Benda</option>
+              <option value="Kata Kerja">Kata Kerja</option>
+              <option value="Kata Sifat">Kata Sifat</option>
+              <option value="Ungkapan">Ungkapan</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-ios-card rounded-[16px] divide-y divide-[#E7E2D8] overflow-hidden border border-[#E7E2D8]">
+          <div class="px-4 py-2.5">
+            <input id="new-ex-jp" type="text" placeholder="Contoh kalimat Jepang (opsional)" class="w-full bg-transparent text-sm font-jp outline-none" />
+          </div>
+          <div class="px-4 py-2.5">
+            <input id="new-ex-id" type="text" placeholder="Arti contoh kalimat (opsional)" class="w-full bg-transparent text-sm outline-none" />
+          </div>
+        </div>
+
+        <button type="submit" class="ios-tap w-full py-3.5 rounded-[14px] bg-[#2E5A44] text-white font-bold text-sm shadow-sm">
+          Simpan ke Daftar Kosakata
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- iOS Bottom Sheet: Import Kosakata Excel (.xlsx) -->
+  <div id="import-excel-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs">
+    <div class="animate-sheet bg-ios-bg rounded-t-[28px] sm:rounded-[28px] max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
+      <div class="w-10 h-1.5 bg-black/20 rounded-full mx-auto sm:hidden shrink-0"></div>
+
+      <div class="flex items-center justify-between shrink-0">
+        <button type="button" onclick="closeImportExcelModal()" class="text-sm font-medium text-[#2E5A44]">Tutup</button>
+        <h3 class="text-base font-bold text-[#1C1917]">Import Excel (.xlsx)</h3>
+        <button type="button" onclick="downloadExcelTemplate()" class="text-xs font-bold text-[#B83B2A] flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Template</span>
+        </button>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="overflow-y-auto space-y-3.5 flex-1">
+        <div class="bg-ios-card rounded-[16px] p-3.5 space-y-2 border border-[#E7E2D8]">
+          <p class="text-xs text-ios-gray leading-relaxed">
+            Pastikan file <strong>.xlsx</strong> memiliki kolom <span class="text-[#2E5A44] font-semibold">Furigana</span> & <span class="text-[#2E5A44] font-semibold">Arti</span>. Jika mengedit hasil Export, jangan ubah kolom <strong>ID</strong> agar baris lama diperbarui, bukan dibuat duplikat. Unduh template untuk format awal.
+          </p>
+          <div class="flex flex-wrap gap-1 text-[10px] font-mono text-ios-gray">
+            <span class="px-2 py-0.5 rounded bg-[#FAF8F5]">Kanji</span>
+            <span class="px-2 py-0.5 rounded bg-[#EBF2EE] text-[#2E5A44] font-bold">Furigana*</span>
+            <span class="px-2 py-0.5 rounded bg-[#FAF8F5]">Romaji</span>
+            <span class="px-2 py-0.5 rounded bg-[#EBF2EE] text-[#2E5A44] font-bold">Arti*</span>
+            <span class="px-2 py-0.5 rounded bg-[#FAF8F5]">Level</span>
+            <span class="px-2 py-0.5 rounded bg-[#FAF8F5]">Jenis</span>
+          </div>
+        </div>
+
+        <div id="excel-dropzone" onclick="document.getElementById('excel-file-input').click()" class="ios-tap bg-ios-card border-2 border-dashed border-[#A3BFA9] rounded-[20px] p-6 text-center cursor-pointer">
+          <input id="excel-file-input" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" onchange="handleExcelFileSelect(event)" />
+          <div class="w-11 h-11 rounded-full bg-[#EBF2EE] text-[#2E5A44] flex items-center justify-center mx-auto mb-2">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+          </div>
+          <p class="text-sm font-bold text-[#1C1917]">Pilih File Excel (.xlsx)</p>
+          <p class="text-xs text-ios-gray mt-0.5">Ketuk untuk membuka pengelola file</p>
+          <p id="excel-selected-filename" class="hidden mt-2 inline-block text-xs font-semibold px-3 py-1 rounded-full bg-[#EBF2EE] text-[#2E5A44]"></p>
+        </div>
+
+        <div id="excel-error-box" class="hidden rounded-[14px] p-3 bg-[#FDF3F2] border border-[#F5D0CC] text-xs font-semibold text-[#B83B2A] flex items-start gap-2">
+          <svg class="w-4 h-4 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span id="excel-error-text"></span>
+        </div>
+
+        <div id="excel-preview-section" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between bg-ios-card px-3.5 py-2.5 rounded-[14px] border border-[#E7E2D8]">
+            <div class="text-xs font-bold text-[#2E5A44]">
+              <span id="excel-valid-count">0</span> baris siap masuk
+              <span id="excel-skipped-badge" class="hidden ml-1 text-[10px] text-[#B83B2A]"></span>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-ios-gray cursor-pointer">
+              <input id="excel-skip-duplicates" type="checkbox" checked class="w-4 h-4 rounded accent-[#2E5A44]" />
+              <span>Skip duplikat</span>
+            </label>
+          </div>
+
+          <div class="bg-ios-card rounded-[16px] overflow-hidden border border-[#E7E2D8]">
+            <div class="max-h-44 overflow-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-[#FAF8F5] text-ios-gray sticky top-0">
+                  <tr>
+                    <th class="py-2 px-3">Kanji</th>
+                    <th class="py-2 px-3">Kana</th>
+                    <th class="py-2 px-3">Arti</th>
+                    <th class="py-2 px-3">Lvl</th>
+                  </tr>
+                </thead>
+                <tbody id="excel-preview-tbody" class="divide-y divide-[#E7E2D8]"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="shrink-0 pt-1">
+        <button id="btn-confirm-excel-import" type="button" disabled onclick="confirmExcelImport()" class="ios-tap w-full py-3.5 rounded-[14px] bg-[#2E5A44] disabled:opacity-40 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span>Import Kosakata Sekarang</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <input id="json-vocab-file-input" type="file" accept=".json,application/json" class="hidden" onchange="importVocabFromJSON(event)" />
+
+  <!-- JAVASCRIPT DATA & LOGIC -->
+  <script src="js/data.js"></script>
+<script src="js/app.js"></script>
+
+<script src="js/question-studio.js"></script>
+<script src="js/dokkai.js"></script>
+
+</body>
+</html>
